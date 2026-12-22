@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: rubygems
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973
+        with:
+          ruby-version: "3.4"
+      - name: Match tag and build
+        run: |
+          version=$(ruby -r ./lib/rails_poppy/version -e 'print RailsPoppy::VERSION')
+          test "$GITHUB_REF_NAME" = "v$version"
+          gem build --strict rails-poppy.gemspec -o "rails-poppy-${version}.gem"
+          echo "GEM_FILE=rails-poppy-${version}.gem" >> "$GITHUB_ENV"
+      - uses: rubygems/configure-rubygems-credentials@c6ca7f4bac0e29c9bde8eeae0a0a986b27efa05f
+        with:
+          owner: ${{ vars.RUBYGEMS_OWNER_ID }}
+      - run: gem push "$GEM_FILE"

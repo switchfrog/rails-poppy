@@ -4,6 +4,8 @@ Rack middleware and Railtie for [Personal Agent Protocol (Poppy 1.0)](https://pe
 
 Dropping a static `poppy.json` file into `public/.well-known/` breaks down when staging or review apps advertise your production domain, or when a catch-all Rails route returns `200 text/html` on `/.well-known/oauth-protected-resource` where agents expect a JSON `404`. `RailsPoppy::Middleware` checks the incoming `Host` header on both `.well-known` paths: unlisted hosts return a JSON `404`, and when OAuth isn't configured, `poppy.json` serves `200` guest discovery while `oauth-protected-resource` returns a JSON `404`. All other URLs pass straight through to Rails.
 
+For apps using Devise, the companion `devise-poppy` (not yet released) binds [Poppy browser-session joins](https://personalagentprotocol.org/docs/1.0/spec.md#web-browsing) to Warden scopes. It uses `config.devise_poppy` and replaces this middleware. Don’t mount both discovery handlers.
+
 ## Install
 
 ```sh
@@ -12,11 +14,11 @@ bundle add rails-poppy
 
 ## Quick start
 
-Set `config.poppy` inside your application class in `config/application.rb`:
+Set `Rails.application.config.poppy` in `config/initializers/poppy.rb` (or `config.poppy` inside `config/application.rb`):
 
 ```ruby
-# config/application.rb
-config.poppy = {
+# config/initializers/poppy.rb
+Rails.application.config.poppy = {
   organization: { name: "Shop", domain: "shop.example" }
 }
 ```
@@ -44,16 +46,24 @@ curl -H 'Host: shop.example' http://localhost:3000/.well-known/poppy.json
 If you want to inspect the endpoint in a browser during local development, allow `127.0.0.1:3000` (or a local `.test` domain like `shop.test:3000`) when `Rails.env.local?` is true and open `http://127.0.0.1:3000/.well-known/poppy.json`:
 
 ```ruby
-config.poppy = {
+# config/initializers/poppy.rb
+Rails.application.config.poppy = {
   organization: { name: "Shop", domain: "shop.example" },
   hosts: Rails.env.local? ? ["shop.example", "127.0.0.1:3000"] : ["shop.example"]
 }
 ```
 
+You can also check host isolation, `HEAD` responses, and `404` headers against a running `bin/rails server` with [`poppy-conformance`](https://github.com/switchfrog/poppy-conformance) (Node.js 22.18+):
+
+```sh
+npx poppy-conformance --url http://127.0.0.1:3000 --host shop.example
+```
+
 ## Advertising APIs and OAuth
 
 ```ruby
-config.poppy = {
+# config/initializers/poppy.rb
+Rails.application.config.poppy = {
   organization: {
     name: "Shop",
     domain: "shop.example",
@@ -147,7 +157,8 @@ By default, the Railtie inserts `RailsPoppy::Middleware` at position `0` so `Act
 If you prefer Rails host authorization, `force_ssl`, or a position-0 `Rack::Cors` middleware to run ahead of Poppy, leave `config.poppy` `nil` and insert the middleware manually before `Rack::Sendfile`:
 
 ```ruby
-config.middleware.insert_before Rack::Sendfile, RailsPoppy::Middleware, {
+# config/initializers/poppy.rb (with config.poppy left nil)
+Rails.application.config.middleware.insert_before Rack::Sendfile, RailsPoppy::Middleware, {
   organization: { name: "Shop", domain: "shop.example" }
 }
 ```

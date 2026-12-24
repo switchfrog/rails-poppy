@@ -6,8 +6,8 @@ Gem::Specification.new do |spec|
   spec.name = "rails-poppy"
   spec.version = RailsPoppy::VERSION
   spec.authors = ["Switchfrog"]
-  spec.summary = "Poppy 1.0 discovery for Rails"
-  spec.description = "Serves Personal Agent Protocol discovery and OAuth protected resource metadata from Rails or Rack."
+  spec.summary = "Personal Agent Protocol (Poppy 1.0) discovery for Rails and Rack"
+  spec.description = "Serve /.well-known/poppy.json and RFC 9728 OAuth protected resource metadata from Rails or Rack."
   spec.homepage = "https://github.com/switchfrog/rails-poppy"
   spec.license = "MIT"
   spec.metadata = {
@@ -17,7 +17,7 @@ Gem::Specification.new do |spec|
     "source_code_uri" => "#{spec.homepage}/tree/v#{spec.version}",
     "bug_tracker_uri" => "#{spec.homepage}/issues",
     "rubygems_mfa_required" => "true",
-    "keywords" => "rails, rack, poppy, discovery, oauth, metadata"
+    "keywords" => "rails, rack, poppy, personal-agent-protocol, agent-discovery, oauth, rfc9728"
   }
   spec.files = Dir.glob(["lib/**/*.rb", "README.md", "LICENSE"], base: __dir__)
   spec.required_ruby_version = ">= 3.2"
